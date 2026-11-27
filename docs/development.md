@@ -91,6 +91,8 @@ Fenced `tikz` blocks render as diagrams in Preview and chat. Each block contains
 
 Diagrams use a local Web Worker and WebAssembly TeX runtime; no system LaTeX installation or remote rendering service is needed. `npm run dev` and `npm run build` prepare versioned assets from the pinned [TikZJax](https://github.com/rod2ik/tikzjax) package. Its upstream license and bundled notices are copied with the runtime. The runtime and fonts load on demand and are cached by the service worker after use, rather than being part of the initial app-shell download. One worker processes diagrams sequentially, has a 15-second compilation limit, and is released after 30 seconds idle. Source/output size limits and a bounded render cache keep work finite. Worker file requests are restricted to bundled TeX assets; generated SVG is sanitized to remove active content and external resources before display. Additional LaTeX packages and external files are outside the supported format.
 
+Double-click or double-tap the notebook preview to return to Edit with the editor focused. Links and diagram controls keep their normal behavior; touch scrolling and pinch zoom remain available.
+
 Notebook editing and export preserve the original source. Other code remains literal, raw HTML is not executed, and embedded images appear as text labels.
 
 ## Private access from other devices

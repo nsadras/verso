@@ -71,6 +71,37 @@ test('conversation advances, notebook persists, and history survives reload', as
   await expect(notebook).toHaveValue('# My understanding\n\nKeep this idea.')
 })
 
+test('double gestures on preview words and table cells return to a focused editor', async ({ page, isMobile }) => {
+  await topic(page, `Preview gestures ${Date.now()}`, isMobile)
+  await panel(page, 'Notebook', isMobile)
+  const source = '# Preview words\n\nOrdinary notebook text.\n\n| Feature | Meaning |\n| --- | --- |\n| **Vector** | A direction |\n'
+  const editor = page.getByRole('textbox', { name: 'Notebook', exact: true })
+  await editor.fill(source)
+  for (const selector of ['th:first-child', 'td strong', 'p', 'h1']) {
+    await notebookOption(page, 'Preview')
+    const target = page.locator('.notebook-preview').locator(selector).first()
+    await target.scrollIntoViewIfNeeded()
+    // Hit the letters themselves: clicking the center of a wide block can
+    // land on blank space and skip the selection update that caused this bug.
+    const point = await target.evaluate(element => {
+      const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode()!
+      const range = document.createRange()
+      range.setStart(text, 0); range.setEnd(text, Math.min(5, text.textContent!.length))
+      const box = range.getBoundingClientRect()
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    })
+    if (isMobile) {
+      await page.touchscreen.tap(point.x, point.y)
+      await page.touchscreen.tap(point.x, point.y)
+    } else {
+      // Let native word selection and its React update run between presses.
+      await page.mouse.dblclick(point.x, point.y, { delay: 150 })
+    }
+    await expect(editor).toBeFocused()
+    await expect(editor).toHaveValue(source)
+  }
+})
+
 test('the sidebar collapses without interrupting writing and remembers the desktop preference', async ({ page, isMobile }) => {
   const name = `Focus layout ${Date.now()}`
   await topic(page, name, isMobile)

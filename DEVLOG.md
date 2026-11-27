@@ -134,3 +134,11 @@ TikZJax compiles diagrams locally in a Web Worker. Its runtime and fonts load on
 A browser trial used a temporary copy of the user's saved trig notebook with the local Gemma model. One selected triangle compiled and displayed, but the model added a label and misplaced an angle arc. The instructions were tightened to distinguish angle marks from labels. Other runs, including a retry with the revised instructions, reached the model's response/context limit and correctly appended nothing. Ollama was actually running at 4K while Verso was configured for 8K. Reliable diagram fidelity with a larger context and first-load performance on the Galaxy Tab remain follow-up trials; the original saved notes were not changed.
 
 Validation: the production build, 15 focused backend checks, and 24 desktop/mobile browser checks pass. Coverage includes conversion and reload, editable source, incomplete streamed fences, stable diagrams while typing, worker timeout and recovery, restricted file access, SVG sanitization, and on-demand service-worker caching. The default image size still fits Verso's 8K input budget with the longer transcription instructions. Desktop and mobile screenshots were reviewed.
+
+## 2026-11-27 — Return to editing from Preview
+
+Double-clicking or double-tapping the notebook preview now opens Edit and focuses the editor. Native browser gestures handle both mouse and touch; touch scrolling and pinch zoom remain enabled. Links, diagram retry buttons, and source disclosure controls retain their normal behavior.
+
+Markdown rendering components retain their identity when the selection indicator updates. Previously, selecting a table word rebuilt its DOM nodes before Chrome finished the double-click, losing the selection and preventing the mode switch.
+
+Validation: the production build and eight focused desktop/mobile browser checks pass. A regression test reproduces the table failure before the fix and checks actual word coordinates with human-paced double-clicks, plus mobile double-taps. Existing contextual selection, math, and table rendering checks pass. Separate browser trials also confirmed immediate typing, unchanged Markdown, link behavior, and swipe scrolling using a temporary notebook database.

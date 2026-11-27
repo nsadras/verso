@@ -255,7 +255,7 @@ a { color: var(--accent); }
 .notebook-editor { resize: none; flex: 1; min-height: 0; width: 100%; border: 0; border-radius: 0; background: transparent; padding: 24px; font-family: inherit; font-size: 16px; line-height: 1.8; }
 .notebook-editor:focus-visible { outline: none; }
 .notebook-editor::placeholder { color: var(--muted); }
-.notebook-preview { flex: 1; overflow: auto; padding: 24px; min-height: 0; font-size: 16px; line-height: 1.8; }
+.notebook-preview { flex: 1; overflow: auto; padding: 24px; min-height: 0; font-size: 16px; line-height: 1.8; touch-action: manipulation; }
 .notebook-preview :is(h1, h2, h3, h4, h5, h6, th) { font-weight: 500; }
 
 .notice { border: 1px solid var(--line); background: var(--raised); border-radius: 6px; padding: 12px 14px; font-size: 12px; line-height: 1.6; margin: 12px 0; }

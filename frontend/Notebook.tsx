@@ -32,6 +32,7 @@ export const Notebook = forwardRef<TextNotebookHandle, NotebookProps>(function N
   const inFlight = useRef<Promise<boolean> | null>(null)
   const editor = useRef<HTMLTextAreaElement>(null), rendered = useRef<HTMLDivElement>(null)
   const header = useRef<HTMLDivElement>(null)
+  const focusEditor = useRef(false)
 
   async function load() {
     try {
@@ -91,6 +92,12 @@ export const Notebook = forwardRef<TextNotebookHandle, NotebookProps>(function N
   }
   useImperativeHandle(ref, () => ({ flush, appendConversion }))
   useLayoutEffect(() => {
+    if (!preview && focusEditor.current) {
+      focusEditor.current = false
+      editor.current?.focus({ preventScroll: true })
+    }
+  }, [preview])
+  useLayoutEffect(() => {
     if (!reveal || hidden || !preview || !rendered.current) return
     const container = rendered.current
     const heading = Array.from(container.querySelectorAll('h2')).reverse().find(node => node.textContent === reveal)
@@ -141,7 +148,13 @@ export const Notebook = forwardRef<TextNotebookHandle, NotebookProps>(function N
         <button onClick={() => { if (window.confirm('Replace the editor with the saved notebook? Export your draft first if you want to keep it.')) void load() }}>Reload saved version</button>
       </> : <button onClick={() => { if (loaded) void flush(); else void load() }}>Retry {loaded ? 'save' : 'loading'}</button>}
     </div>}
-    {preview ? <div className="markdown notebook-preview" ref={rendered} tabIndex={-1}><Markdown>{text || '*Your notebook is empty.*'}</Markdown></div>
+    {preview ? <div className="markdown notebook-preview" ref={rendered} tabIndex={-1}
+        onDoubleClick={event => {
+          if (!loaded || navigating || appending || (event.target as Element).closest('a, button, summary')) return
+          event.preventDefault()
+          focusEditor.current = true
+          setPreview(false)
+        }}><Markdown>{text || '*Your notebook is empty.*'}</Markdown></div>
       : <textarea className="notebook-editor" ref={editor} aria-label="Notebook" spellCheck disabled={!loaded || navigating} readOnly={appending}
           value={text} placeholder="Write your notes…"
           onChange={event => { if (!appendBusy.current) { current.current = event.target.value; setText(event.target.value); setStatus('Unsaved changes') } }} />}

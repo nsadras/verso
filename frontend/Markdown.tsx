@@ -1,4 +1,4 @@
-import ReactMarkdown from 'react-markdown'
+import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
 import rehypeKatex from 'rehype-katex'
@@ -53,17 +53,21 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   return <pre>{children}</pre>
 }
 
+// Updating the notebook's selection indicator must not replace the selected
+// elements: a remount can discard the selection and interrupt a double-click.
+const components: Components = {
+  pre: CodeBlock,
+  img: ({ alt }) => <span>[Image: {alt}]</span>,
+  table: ({ children }) => <div className="markdown-table" role="region" aria-label="Table" tabIndex={0}>
+    <table>{children}</table>
+  </div>,
+  th: ({ node, ...props }) => <th scope="col" {...props} />,
+}
+
 export function Markdown({ children }: { children: string }) {
   return <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath, displayMath, conversionMarkers, tikzFences]}
     rehypePlugins={[[rehypeKatex, { trust: false, errorColor: '#b0b0b0' }]]}
-    components={{
-      pre: CodeBlock,
-      img: ({ alt }) => <span>[Image: {alt}]</span>,
-      table: ({ children }) => <div className="markdown-table" role="region" aria-label="Table" tabIndex={0}>
-        <table>{children}</table>
-      </div>,
-      th: ({ node, ...props }) => <th scope="col" {...props} />,
-    }}>
+    components={components}>
     {children}
   </ReactMarkdown>
 }
