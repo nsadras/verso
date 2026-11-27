@@ -1,14 +1,17 @@
 import asyncio
 import sqlite3
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from PIL import Image
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from backend.app import create_app
 from backend.conversation import Conversations
 from backend.models import ModelSettings
+from backend.ink import encode_png
 from backend.storage import Store
 from backend.transcription import TRANSCRIPTION_PROMPT, clean_transcription
 from tests.test_app import setup_app, new_topic, events, FakeProvider, memory_credentials
@@ -82,6 +85,15 @@ def test_transcription_validation_and_budget_rejections_release_generation(setup
     assert not provider.calls
 
 
+def test_diagram_instructions_fit_a_full_size_snapshot_with_default_settings(setup_app):
+    client, provider, *_ = setup_app
+    client.app.state.store.set_vision_verified(ModelSettings())
+    image = encode_png(Image.new('RGB', (1536, 1024), 'white'))
+    result = events(client.post(f'/api/topics/{new_topic(client)}/transcribe', json={'image': image}))
+    assert result[-1] == {'type': 'done', 'status': 'complete'}
+    assert len(provider.calls) == 1
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize('immediate', [False, True])
 async def test_cancel_conversion_closes_provider_without_changing_history(tmp_path, monkeypatch, immediate):
@@ -112,6 +124,13 @@ def test_transcription_fences_preserve_latex_and_internal_markdown():
     assert clean_transcription(f'```markdown\n{markdown}\n```') == markdown
     assert clean_transcription(markdown) == markdown
     assert clean_transcription('```python\nx = 1\n```') == '```python\nx = 1\n```'
+
+
+def test_tikz_source_survives_transcription_cleanup():
+    markdown = Path(__file__).with_name('fixtures').joinpath('tikz.md').read_text().strip()
+    assert clean_transcription(f'```markdown\n{markdown}\n```') == markdown
+    diagram = markdown.split('```tikz', 1)[1].split('```', 1)[0]
+    assert clean_transcription(f'```tikz{diagram}```') == f'```tikz{diagram}```'
 
 
 def test_append_preserves_latest_text_ink_and_receipts_across_restart(setup_app):

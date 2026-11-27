@@ -23,6 +23,7 @@ playwright-report/
 test-results/
 .pytest_cache/
 .cache/
+/public/vendor/tikzjax/
 
 # Planning
 planning/

@@ -42,6 +42,30 @@ async function gesture(canvas: Locator, points: number[][]) {
   await canvas.dispatchEvent('pointerup', { ...events[events.length - 1], buttons: 0 })
 }
 
+test('converted diagrams render in Preview and retain editable TikZ after reload', async ({ page, isMobile }) => {
+  test.setTimeout(60_000)
+  const id = await open(page, isMobile, 'conversion-diagram')
+  const beforeInk = await ink(page, id)
+  await convert(page).click()
+  const diagram = page.locator('.notebook-preview .tikz-drawing svg')
+  await expect(diagram).toBeVisible({ timeout: 40_000 })
+  await expect(page.locator('.notebook-preview .katex-display')).toBeVisible()
+  await expect(page.getByRole('img', { name: /right triangle with vertical side a/ })).toBeVisible()
+  const saved = await notes(page, id)
+  expect(saved.markdown.startsWith(initial)).toBe(true)
+  expect(saved.markdown).toContain('```tikz\n')
+  expect(saved.markdown).toContain('\\begin{tikzpicture}')
+  expect(await ink(page, id)).toEqual(beforeInk)
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(page.getByRole('textbox', { name: 'Notebook', exact: true })).toHaveValue(saved.markdown)
+  await page.reload(); await showNotes(page, isMobile)
+  await page.getByRole('button', { name: 'Text', exact: true }).click()
+  await page.getByRole('button', { name: 'Preview', exact: true }).click()
+  await expect(diagram).toBeVisible({ timeout: 40_000 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: `test-results/tikz-conversion-${isMobile ? 'mobile' : 'desktop'}.png` })
+})
+
 test('selection converts to appended Markdown with rendered math, preserving ink and conversation', async ({ page, isMobile }) => {
   const id = await open(page, isMobile, 'conversion-normal', true)
   const beforeInk = await ink(page, id), beforeChat = await (await page.request.get(`/api/topics/${id}/latest-turn`)).json()

@@ -4,6 +4,7 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "paths": { "threads": ["./node_modules/threads/dist/index.d.ts"] },
     "jsx": "react-jsx",
     "strict": true,
     "skipLibCheck": true,

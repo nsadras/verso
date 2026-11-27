@@ -1,8 +1,9 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 
-const files = (await readdir('dist', { recursive: true }))
-  .filter(file => /\.(html|js|css|svg|png|webmanifest|woff2?|ttf)$/.test(file) && file !== 'sw.js')
+const allFiles = await readdir('dist', { recursive: true })
+const files = allFiles.filter(file => /\.(html|js|css|svg|png|webmanifest|woff2?|ttf)$/.test(file)
+  && file !== 'sw.js' && !file.startsWith('vendor/tikzjax/'))
 const hash = createHash('sha256')
 for (const file of files) hash.update(await readFile(`dist/${file}`))
 const cacheName = `verso-shell-${hash.digest('hex').slice(0, 12)}`
@@ -24,6 +25,15 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(event.request).catch(() => caches.match('/index.html')));
   } else if (ASSETS.includes(url.pathname)) {
     event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
+  } else if (url.pathname.startsWith('/vendor/tikzjax/')) {
+    // Download the versioned TeX runtime only when a diagram needs it.
+    event.respondWith(caches.open(CACHE).then(async cache => {
+      const cached = await cache.match(event.request);
+      if (cached) return cached;
+      const response = await fetch(event.request);
+      if (response.ok) await cache.put(event.request, response.clone());
+      return response;
+    }));
   }
 });
 `)

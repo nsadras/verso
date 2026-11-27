@@ -25,6 +25,9 @@ class BrowserProvider:
                 yield 'ABCDEF12'
                 return
         if messages[0]['content'] == TRANSCRIPTION_PROMPT:
+            if settings.model == 'conversion-diagram':
+                yield Path(__file__).with_name('fixtures').joinpath('tikz.md').read_text()
+                return
             yield '# Euler’s identity\n\nWhy is $i^2=-1$?\n\n$$\ne^{i\\pi}+1=0\n$$\n'
             if settings.model.startswith('conversion-slow'):
                 await asyncio.sleep(60)
@@ -40,7 +43,7 @@ class BrowserProvider:
             current = current.split("<notebook-passage>\n", 1)[1].rsplit("\n</notebook-passage>", 1)[0]
         if current == "fail":
             raise RuntimeError("A simulated provider failure")
-        if current in {"math-response", "table-response"}:
+        if current in {"math-response", "table-response", "tikz-response"}:
             answer = Path(__file__).with_name("fixtures").joinpath(f"{current.removesuffix('-response')}.md").read_text()
             for offset in range(0, len(answer), 24):
                 yield answer[offset:offset + 24]
