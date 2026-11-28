@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { GeistSans } from 'geist/font/sans'
 import { site } from './site'
+import { Analytics } from "@vercel/analytics/next"
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
@@ -30,7 +31,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="mx-auto max-w-xl px-6 py-16 antialiased sm:px-0 sm:py-20">
         <a className="skip-link" href="#main">Skip to content</a>
         <main id="main" tabIndex={-1}>{children}</main>
+        <Analytics/>
       </body>
+
     </html>
   )
 }
